@@ -4,7 +4,6 @@ A 2D Unity runner set on a bridge above the Nile. Run through a layered sunset, 
 
 ![Enhanced menu](docs/home.png)
 
-[شرح المشروع وأسئلة المناقشة بالعربي](DISCUSSION-AR.md)
 
 ## Play on Windows
 
