@@ -8,6 +8,8 @@ A 2D Unity runner set on a bridge above the Nile. Run through a layered sunset, 
 
 ## Play on Windows
 
+[Download the enhanced Windows game (70 MB)](https://raw.githubusercontent.com/eslams3dawi/Pharaoh-Runner-Game/enhanced-edition/Pharaoh-Enhanced.zip)
+
 Extract the complete **Pharaoh-Enhanced.zip** and open **Endless Runner Pharaoh.exe** inside the extracted folder. The repository's `output/` is the unchanged original. To build the enhanced version from this checkout, use PowerShell with a stable .NET SDK 8 or later installed.
 
 ```powershell
