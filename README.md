@@ -1,58 +1,54 @@
-# 🏺 Pharaoh Runner - An Endless Runner Game
+# Pharaoh Runner • Enhanced Edition
 
-*Endless Runner Pharaoh** is a 2D endless runner game inspired by the classic Google Chrome Dinosaur Game, reimagined with an Ancient Egyptian theme.
+A 2D Unity runner set on a bridge above the Nile. Run through a layered sunset, collect gold and use a second jump to clear urns, spikes and obelisks. This local edition builds on [the original project](https://github.com/eslams3dawi/Pharaoh-Runner-Game) at `b03d343`.
 
-Take control of a Pharaoh running across ancient Egyptian bridges, jump over obstacles, collect golden coins, and challenge yourself to achieve the highest possible score!
+![Enhanced menu](docs/home.png)
 
-Developed using **Unity** as part of a Multimedia Practical Project.
+[شرح المشروع وأسئلة المناقشة بالعربي](DISCUSSION-AR.md)
 
-## 🎮 Gameplay
+## Play on Windows
 
-- Control a Pharaoh running through an endless ancient Egyptian environment.
-- Jump over obstacles to survive as long as possible.
-- Collect golden coins scattered throughout the level.
-- Avoid collisions and challenge yourself to beat your highest score.
-- Experience an endless gameplay loop with increasing challenges.
+Extract the complete **Pharaoh-Enhanced.zip** and open **Endless Runner Pharaoh.exe** inside the extracted folder. The repository's `output/` is the unchanged original. To build the enhanced version from this checkout, use PowerShell with a stable .NET SDK 8 or later installed.
 
-## ✨ Features
+```powershell
+./Build-Enhanced.ps1
+& './Build/Pharaoh/Endless Runner Pharaoh.exe'
+```
 
-- 2D Endless Runner Gameplay.
-- Ancient Egyptian-themed environment and visuals.
-- Player jumping and obstacle avoidance mechanics.
-- Coin collection system.
-- Score and timer tracking.
-- Gameplay sound effects (SFX).
-- Endless obstacle and coin spawning.
+This compiles the game scripts with Roslyn against the bundled Unity Mono assemblies, copies the original Windows player and adds the new StreamingAssets. It preserves the original serialized field order. Changes to scene data, prefabs, plugins or engine versions require a full Unity build. For editor work use Unity 6000.6.9f1 and open `Endless Runner Pharaoh/Assets/EndlessRunner/Scenes/EndlessRunner.unity`. The enhanced UI is created at runtime.
 
-## 🛠️ Built With
+| Input | Action |
+| --- | --- |
+| Enter | Start or retry |
+| Space / Up | Jump, then press again in the air |
+| P / Esc | Pause or resume |
+| M | Toggle sound |
+| R | Retry from the results screen |
 
-- **Unity** – Game Engine.
-- **C#** – Game Development and Gameplay Logic.
-- **2D Sprites & Animations** – Visual Design.
-- **Unity Audio System** – Gameplay Sound Effects.
+![Shield active](docs/play.png)
 
-## 📸 Screenshots
+Time awards 10 points per second, increasing to 20 at 100 points. Coins add five each. Speed caps at 13 units per second. A shield absorbs one hit within nine seconds. The magnet attracts coins for seven seconds. Losing focus pauses the run. The personal record and sound preference persist locally.
 
-*Screenshots of the gameplay will be added here.*
+## Check the game
 
-## 🎮 Play the Game
+```powershell
+./Build-Enhanced.ps1 -Smoke -Destination ./Build/Smoke
+Start-Process './Build/Smoke/Endless Runner Pharaoh.exe' -ArgumentList '-screen-fullscreen 0 -screen-width 1024 -screen-height 576 -logFile smoke.log' -WorkingDirectory (Resolve-Path './Build/Smoke').Path -Wait
+Select-String -Path './Build/Smoke/smoke.log' -Pattern '^PASS |^FAIL |SMOKE COMPLETE|Exception'
+```
 
-A pre-built Windows version of **Endless Runner Pharaoh** is included in the repository inside the `output/` directory.
+The test player runs nine checks and exits. Expect nine PASS lines and SMOKE COMPLETE. The test build ignores keyboard input and skips record writes. The supplied player can log URP warnings about stripped post-processing shaders. The effects here use sprites.
 
-### How to Play
-1. Download or clone the repository.
-2. Open the `output/` folder.
-3. Run `Endless Runner Pharaoh.exe`.
-4. Enjoy the game!
+## Source map
 
-**Note:** Keep all files and folders inside the `output/` directory together. The executable depends on the accompanying Unity files and folders to run correctly.
+Under `Assets/EndlessRunner/Scripts`, the partial class keeps the existing scene component and splits the code by task.
 
-No Unity Editor installation is required to play the pre-built version.
+- `EndlessRunnerGame.cs` binds scene objects and scrolls the bridge and items.
+- `RunnerLoop.cs` handles input, waves, scoring, power-ups and retries.
+- `RunnerMenu.cs` builds menus, buttons and the HUD.
+- `RunnerEffects.cs` animates the runner, landscape, shield and pooled particles.
+- `RunnerArt.cs` draws indexed pixel sprites and loads the generated Nile background.
+- `RunnerPlayerEvents.cs` and `RunnerCoin.cs` receive 2D trigger events.
+- `RunnerSmoke.cs` contains the player checks behind the RUNNER_SMOKE flag.
 
-
-## 🎯 Project Purpose
-
-This project was developed as part of a Multimedia Practical Project to apply game development concepts, 2D graphics, animation, audio effects, and interactive gameplay using Unity.
-
-
-**Run through ancient Egypt, dodge the obstacles, collect the treasures, and beat your record!** 🏆
+The runner frames, palm sprites, bridge, coin, urn and audio come from the source project. The Nile panorama was generated for this edition. The new item icons and hazards are defined in code.

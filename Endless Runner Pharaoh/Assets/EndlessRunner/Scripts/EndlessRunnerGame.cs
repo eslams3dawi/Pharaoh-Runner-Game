@@ -6,7 +6,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 
 // Controls the simple runner: scene setup, spawning, score and menu UI.
-public class EndlessRunnerGame : MonoBehaviour
+public partial class EndlessRunnerGame : MonoBehaviour
 {
     [Header("Scene objects (visible and editable in the Hierarchy)")]
     [SerializeField] GameObject playerObject;
@@ -45,7 +45,7 @@ public class EndlessRunnerGame : MonoBehaviour
     [SerializeField] Vector2 playerColliderSize = new Vector2(0.8f, 1.3f);
     [SerializeField] float playerGravity = 3f;
     [SerializeField] float jumpVelocity = 9f;
-    [SerializeField, Range(1, 3)] int maxJumpCount = 3;
+    [SerializeField, Range(1, 3)] int maxJumpCount = 2;
     [SerializeField] float initialSpeed = 7f;
     [SerializeField] float speedPerScore = 0.015f;
     [SerializeField] Vector2 obstacleSpawnInterval = new Vector2(1.6f, 2.5f);
@@ -84,7 +84,7 @@ public class EndlessRunnerGame : MonoBehaviour
 
     void Start()
     {
-        best = PlayerPrefs.GetInt("EndlessRunnerBest", 0);
+        best = PlayerPrefs.GetInt(BestKey, 0);
         ResolveSceneObjects();
         if (!playerObject || !playerBody || !playerCollider || !playerRenderer || !gameCanvas || !groundRoot) {
             Debug.LogError("Editable scene objects are missing. Use the Endless Runner Game component menu: Build Editable Scene Objects.", this);
@@ -94,7 +94,13 @@ public class EndlessRunnerGame : MonoBehaviour
         playerStartPosition = playerObject.transform.position;
         SnapPlayerToBridge();
         playerStartPosition = playerObject.transform.position;
-        jumpsRemaining = maxJumpCount;
+        // The shipped scene stores the legacy three-jump value.
+        maxJumpCount=2;
+        PrepareArt();
+        CreateMenus();
+#if RUNNER_SMOKE
+        StartCoroutine(Smoke());
+#endif
         if (musicSource) { musicSource.Stop(); musicSource.loop = true; musicSource.volume = musicVolume; }
     }
 
@@ -106,7 +112,7 @@ public class EndlessRunnerGame : MonoBehaviour
             return;
         }
 
-        best = PlayerPrefs.GetInt("EndlessRunnerBest", 0);
+        best = PlayerPrefs.GetInt(BestKey, 0);
         MakeWorld();
         MakePlayer();
         MakeUI();
@@ -197,7 +203,7 @@ public class EndlessRunnerGame : MonoBehaviour
         if (audioManagerRoot == null) { var t = GameObject.Find("Managers/AudioManager"); if (t) audioManagerRoot = t.transform; }
     }
 
-    void OnDisable() { Time.timeScale = 1f; }
+    void OnDisable() { Time.timeScale = 1f; AudioListener.pause=false; }
 
     void PlayGameMusic()
     {
@@ -429,55 +435,23 @@ public class EndlessRunnerGame : MonoBehaviour
         textRect.offsetMin = Vector2.zero; textRect.offsetMax = Vector2.zero;
     }
 
-    public void StartRun()
+    void Scroll(float speed)
     {
-        Time.timeScale = 1f;
-        score = 0; elapsedTime = 0; coins = 0; spawnTimer = 1f; frameTimer = 0; playing = true;
-        foreach (var item in movingObjects) if (item) Destroy(item);
-        movingObjects.Clear(); playerBody.linearVelocity = Vector2.zero; SnapPlayerToBridge();
-        playerStartPosition = playerObject.transform.position; jumpsRemaining = maxJumpCount;
-        menuPanel.SetActive(false); gameOverPanel.SetActive(false); SetHudActive(true);
-        if (musicSource) musicSource.Stop();
-    }
-
-    void Update()
-    {
-        if (!playing) return;
-        elapsedTime += Time.deltaTime;
-        int multiplier = score >= scoreForDoubleMultiplier ? 2 : 1;
-        score += Time.deltaTime * 10f * multiplier;
-        hudLabel.text = multiplier + "x";
-        scoreLabel.text = "Score: " + Mathf.FloorToInt(score);
-        int seconds = Mathf.FloorToInt(elapsedTime);
-        timerLabel.text = string.Format("{0:00}:{1:00}", seconds / 60, seconds % 60);
-        coinCountLabel.text = coins.ToString();
-        frameTimer += Time.deltaTime;
-        if (runFrames != null && runFrames.Length > 0 && playerBody.linearVelocity.y == 0)
-            playerRenderer.sprite = runFrames[(int)(frameTimer * 10f) % runFrames.Length];
-        if (playerBody.linearVelocity.y > 0.1f && jumpFrame) playerRenderer.sprite = jumpFrame;
-        bool jumpPressed = Keyboard.current != null && (Keyboard.current.spaceKey.wasPressedThisFrame || Keyboard.current.upArrowKey.wasPressedThisFrame);
-        if (IsPlayerGrounded()) jumpsRemaining = maxJumpCount;
-        if (jumpPressed) TryJump();
-
-        spawnTimer -= Time.deltaTime;
-        if (spawnTimer <= 0) { SpawnObstacle(); if (Random.value > 0.45f) SpawnCoins(); spawnTimer = Random.Range(obstacleSpawnInterval.x, obstacleSpawnInterval.y); }
-
-        float speed = initialSpeed + score * speedPerScore;
-        if (backgroundSprite) {
-            float backgroundWidth = backgroundSprite.bounds.size.x;
-            for (int i = 0; i < backgroundTiles.Length; i++) {
-                if (!backgroundTiles[i]) continue;
-                backgroundTiles[i].position += Vector3.left * speed * mountainParallax * Time.deltaTime;
-                if (backgroundTiles[i].position.x < -backgroundWidth) backgroundTiles[i].position += Vector3.right * backgroundWidth * 2f;
-            }
-        }
         MoveScenery(sceneryPalms, speed * palmParallax, palmLoopWidth, palmLeftLimit);
         float bridgeLoopWidth = bridgeSegmentWidth * groundTiles.Length;
         MoveScenery(scenerySupports, speed, bridgeLoopWidth, -bridgeLoopWidth * 0.5f - pillarSpacing * 0.5f);
         for (int i = movingObjects.Count - 1; i >= 0; i--) {
             var item = movingObjects[i];
             if (!item) { movingObjects.RemoveAt(i); continue; }
-            item.transform.Translate(Vector3.left * speed * Time.deltaTime);
+            item.transform.position += Vector3.left * speed * Time.deltaTime;
+            if (item.name == "Runner Coin") {
+                float pulse = Mathf.Abs(Mathf.Sin(frameTimer*5 + item.transform.position.x*.3f));
+                item.transform.localScale = new Vector3(.55f + pulse*.45f,1,1)*coinScale;
+                if (Random.value < Time.deltaTime*1.2f)
+                    Burst(item.transform.position+Vector3.up*.19f,1,Gold,.14f);
+                if (magnet>0 && Vector3.Distance(item.transform.position,playerBody.position)<4.8f)
+                    item.transform.position=Vector3.MoveTowards(item.transform.position,playerBody.position,Time.deltaTime*24f);
+            }
 
 
             if (item.transform.position.x < -12f) { Destroy(item); movingObjects.RemoveAt(i); }
@@ -514,14 +488,6 @@ public class EndlessRunnerGame : MonoBehaviour
         return false;
     }
 
-    void TryJump()
-    {
-        if (jumpsRemaining <= 0) return;
-        playerBody.linearVelocity = new Vector2(0f, jumpVelocity);
-        jumpsRemaining--;
-        if (jumpSound) audioSource.PlayOneShot(jumpSound);
-    }
-
     void SnapPlayerToBridge()
     {
         if (!playerBody || !playerCollider || groundTiles == null) return;
@@ -543,22 +509,11 @@ public class EndlessRunnerGame : MonoBehaviour
         return bridgeHeight;
     }
 
-    void SpawnObstacle()
-    {
-        var o = obstaclePrefab ? Instantiate(obstaclePrefab, obstacleRoot) : new GameObject("Runner Obstacle");
-        if (!obstaclePrefab && obstacleRoot) o.transform.SetParent(obstacleRoot, false);
-        o.name = "Runner Obstacle";
-        var obstacleRenderer = o.GetComponent<SpriteRenderer>();
-        float halfHeight = obstacleRenderer ? obstacleRenderer.bounds.extents.y : 0.5f;
-        o.transform.position = new Vector3(obstacleSpawnX, GetBridgeSurfaceY() + halfHeight + obstacleSpawnHeight, 0);
-        var collider = o.GetComponent<Collider2D>(); if (collider) collider.isTrigger = false;
-        movingObjects.Add(o);
-    }
-
     void SpawnCoins()
     {
         bool aboveObstacle = Random.value < coinPatternChance;
-        float side = Random.value < 0.5f ? -1f : 1f;
+        // Keep ground coins behind the hazard, away from the approaching relic.
+        float side = 1f;
         for (int i = 0; i < 3; i++) {
             var c = coinPrefab ? Instantiate(coinPrefab, coinRoot) : new GameObject("Runner Coin");
             if (!coinPrefab && coinRoot) c.transform.SetParent(coinRoot, false);
@@ -574,26 +529,6 @@ public class EndlessRunnerGame : MonoBehaviour
             c.transform.localScale = Vector3.one * coinScale;
             movingObjects.Add(c);
         }
-    }
-
-    public void CollectCoin(GameObject coin)
-    {
-        if (!playing) return;
-        coins++; if (coinSound) audioSource.PlayOneShot(coinSound);
-        movingObjects.Remove(coin); Destroy(coin);
-    }
-
-    public void EndGame()
-    {
-        if (!playing) return;
-        playing = false;
-        if (hitSound) audioSource.PlayOneShot(hitSound);
-        if (musicSource) { musicSource.Stop(); if (gameOverMusic) { musicSource.clip = gameOverMusic; musicSource.loop = true; musicSource.Play(); } }
-        int finalScore = Mathf.FloorToInt(score);
-        if (finalScore > best) { best = finalScore; PlayerPrefs.SetInt("EndlessRunnerBest", best); PlayerPrefs.Save(); }
-        gameOverLabel.text = "GAME OVER\nScore: " + finalScore + "     Coins: " + coins;
-        gameOverPanel.SetActive(true); SetHudActive(false);
-        Time.timeScale = 0f;
     }
 
 }

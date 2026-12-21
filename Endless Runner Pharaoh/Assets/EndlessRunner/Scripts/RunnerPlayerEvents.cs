@@ -7,9 +7,9 @@ public class RunnerPlayerEvents : MonoBehaviour
 
     public void SetGame(EndlessRunnerGame owner) { game = owner; }
 
-    void OnCollisionEnter2D(Collision2D other)
+    void OnTriggerEnter2D(Collider2D other)
     {
-        if (game && other.gameObject.name.StartsWith("Runner Obstacle"))
-            game.EndGame();
+        if (game && other.gameObject.name == "Hazard")
+            game.Hit(other.gameObject);
     }
 }
