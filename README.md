@@ -1,6 +1,6 @@
-# 🏺 Endless Runner Pharaoh
+# 🏺 Pharaoh Runner - An Endless Runner Game
 
-**Endless Runner Pharaoh** is a 2D endless runner game inspired by the classic Google Chrome Dinosaur Game, reimagined with an Ancient Egyptian theme.
+*Endless Runner Pharaoh** is a 2D endless runner game inspired by the classic Google Chrome Dinosaur Game, reimagined with an Ancient Egyptian theme.
 
 Take control of a Pharaoh running across ancient Egyptian bridges, jump over obstacles, collect golden coins, and challenge yourself to achieve the highest possible score!
 
@@ -54,10 +54,5 @@ No Unity Editor installation is required to play the pre-built version.
 
 This project was developed as part of a Multimedia Practical Project to apply game development concepts, 2D graphics, animation, audio effects, and interactive gameplay using Unity.
 
-## 👨‍💻 Contributors
-
-Developed as an academic team project.
-
----
 
 **Run through ancient Egypt, dodge the obstacles, collect the treasures, and beat your record!** 🏆
